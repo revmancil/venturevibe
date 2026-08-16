@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { ideaContext } from "@/lib/validation-helper";
+import { ideaContext, requireToolEntitlement } from "@/lib/validation-helper";
 import { getLlmApiKey, getLlmChatCompletionsUrl, getLlmModel } from "@/lib/llm-config";
 
 export const dynamic = "force-dynamic";
@@ -17,11 +17,14 @@ export async function GET(request: NextRequest) {
     const ideaId = request.nextUrl.searchParams.get("ideaId");
     if (!ideaId) return NextResponse.json({ error: "Missing ideaId" }, { status: 400 });
 
-    const idea = await prisma.idea.findUnique({
-      where: { id: ideaId },
+    const denied = await requireToolEntitlement(session.user.id, "pitch-deck");
+    if (denied) return denied;
+
+    const idea = await prisma.idea.findFirst({
+      where: { id: ideaId, userId: session.user.id },
       include: { validationReport: true },
     });
-    if (!idea || idea.userId !== session.user.id) {
+    if (!idea) {
       return NextResponse.json({ error: "Not found" }, { status: 404 });
     }
 

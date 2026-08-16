@@ -13,8 +13,8 @@ export function getValidationCounterText(subscription: ValidationCounterSubscrip
 
   if (subscription.plan === 'free') {
     return subscription.validationsUsed >= subscription.validationsLimit
-      ? '1 of 1 validations used'
-      : '1 free validation available';
+      ? '1 of 1 validations used this month'
+      : '1 free validation available this month';
   }
 
   return `${subscription.validationsUsed} of ${subscription.validationsLimit} validations used this month`;

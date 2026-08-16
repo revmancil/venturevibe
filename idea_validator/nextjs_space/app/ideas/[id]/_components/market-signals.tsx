@@ -50,7 +50,7 @@ export default function MarketSignals({ data, history }: Props) {
             <Radio className="w-6 h-6 text-rose-600" />
           </div>
           <div>
-            <h2 className="font-display text-2xl font-bold">Live Market Signals</h2>
+            <h2 className="font-display text-2xl font-bold">Market Signals Snapshot</h2>
             <p className="text-sm text-muted-foreground flex items-center gap-1.5">
               <Calendar className="w-3.5 h-3.5" />
               Snapshot: {data.snapshotDate || 'today'}

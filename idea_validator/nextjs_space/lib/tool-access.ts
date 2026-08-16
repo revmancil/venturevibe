@@ -33,14 +33,14 @@ export const TOOL_LABELS: Record<ToolSlug, string> = {
   'funding-readiness': 'Funding readiness score',
   'positioning-map': 'Competitive positioning map',
   'revenue-simulator': 'Revenue simulator',
-  'market-signals': 'Live market signals',
+  'market-signals': 'Market signals snapshot',
   'pitch-deck': 'Investor pitch deck',
   'ai-idea-coach': 'AI Idea Coach',
   'pdf-report': 'Full PDF validation report',
 };
 
 /** Maps validation API route segments to tool slugs in planToolAccess. */
-export const ENDPOINT_TOOL_SLUG: Record<string, ToolSlug> = {
+export const ENDPOINT_TOOL_SLUG = {
   survey: 'micro-surveys',
   competitors: 'competitor-analysis',
   market: 'market-sizing',
@@ -61,7 +61,9 @@ export const ENDPOINT_TOOL_SLUG: Record<string, ToolSlug> = {
   'revenue-sim': 'revenue-simulator',
   'market-signals': 'market-signals',
   'pitch-deck': 'pitch-deck',
-};
+} as const satisfies Record<string, ToolSlug>;
+
+export type ValidationEndpoint = keyof typeof ENDPOINT_TOOL_SLUG;
 
 export function userHasToolAccess(plan: PlanKey, toolSlug: ToolSlug): boolean {
   return (planToolAccess[plan] as readonly string[]).includes(toolSlug);

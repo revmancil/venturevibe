@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { ideaContext } from "@/lib/validation-helper";
+import { ideaContext, requireToolEntitlement } from "@/lib/validation-helper";
 import { deepSanitizeUnicode } from "@/lib/sanitize-unicode";
 import { getLlmApiKey, getLlmChatCompletionsUrl, getLlmModel } from "@/lib/llm-config";
 
@@ -14,6 +14,9 @@ export async function POST(request: NextRequest) {
     if (!session?.user?.id) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
+
+    const denied = await requireToolEntitlement(session.user.id, "pitch-deck");
+    if (denied) return denied;
 
     const { ideaId, slideNumber, slideType, slideTitle } = await request.json();
     if (!ideaId || !slideNumber) {

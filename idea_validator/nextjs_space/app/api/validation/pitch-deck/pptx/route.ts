@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { requireToolEntitlement } from "@/lib/validation-helper";
 import PptxGenJS from 'pptxgenjs';
 
 export const dynamic = "force-dynamic";
@@ -20,6 +21,9 @@ export async function POST(request: NextRequest) {
     if (!session?.user?.id) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
+
+    const denied = await requireToolEntitlement(session.user.id, "pitch-deck");
+    if (denied) return denied;
 
     const { ideaId, theme, includeNotes, logoUrl } = await request.json();
     if (!ideaId) return NextResponse.json({ error: "Missing ideaId" }, { status: 400 });

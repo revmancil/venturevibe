@@ -1,18 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
-import { handleValidationRequest, ideaContext } from "@/lib/validation-helper";
-import { prisma } from "@/lib/prisma";
+import {
+  authorizeValidationRequest,
+  handleValidationRequest,
+  ideaContext,
+} from "@/lib/validation-helper";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(request: NextRequest) {
   try {
-    const ideaId = request.nextUrl.searchParams.get("ideaId");
-    if (!ideaId) return NextResponse.json({ error: "Missing ideaId" }, { status: 400 });
-    const idea = await prisma.idea.findUnique({
-      where: { id: ideaId },
-      include: { validationReport: true },
-    });
-    if (!idea) return NextResponse.json({ error: "Not found" }, { status: 404 });
+    const auth = await authorizeValidationRequest(request, 'positioning-map', { includeReport: true });
+    if (!auth.ok) return auth.response;
+    const { idea } = auth.access;
 
     const competitorHint = idea.validationReport?.competitorData
       ? `\nKnown competitors from prior analysis: ${JSON.stringify(idea.validationReport.competitorData).slice(0, 1200)}`
@@ -44,7 +43,8 @@ Return ONLY valid JSON:
 
 Respond with ONLY valid JSON.`;
 
-    return handleValidationRequest(request, {
+    return handleValidationRequest({
+      access: auth.access,
       fieldName: "positioningMapData",
       prompt,
       maxTokens: 3500,

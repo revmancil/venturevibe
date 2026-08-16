@@ -4,6 +4,7 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { isPdfExportEnabled } from "@/lib/pdf-export";
 import { getAbacusDeploymentToken } from "@/lib/llm-config";
+import { requireToolEntitlement } from "@/lib/validation-helper";
 
 export const dynamic = "force-dynamic";
 
@@ -414,11 +415,14 @@ export async function POST(request: NextRequest) {
     const { ideaId } = await request.json();
     if (!ideaId) return NextResponse.json({ error: "Missing ideaId" }, { status: 400 });
 
-    const idea = await prisma.idea.findUnique({
-      where: { id: ideaId },
+    const denied = await requireToolEntitlement(session.user.id, "pdf-report");
+    if (denied) return denied;
+
+    const idea = await prisma.idea.findFirst({
+      where: { id: ideaId, userId: session.user.id },
       include: { validationReport: true },
     });
-    if (!idea || idea.userId !== session.user.id) {
+    if (!idea) {
       return NextResponse.json({ error: "Not found" }, { status: 404 });
     }
 

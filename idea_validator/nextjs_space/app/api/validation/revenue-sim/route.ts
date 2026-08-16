@@ -1,15 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
-import { handleValidationRequest, ideaContext } from "@/lib/validation-helper";
-import { prisma } from "@/lib/prisma";
+import {
+  authorizeValidationRequest,
+  handleValidationRequest,
+  ideaContext,
+} from "@/lib/validation-helper";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(request: NextRequest) {
   try {
-    const ideaId = request.nextUrl.searchParams.get("ideaId");
-    if (!ideaId) return NextResponse.json({ error: "Missing ideaId" }, { status: 400 });
-    const idea = await prisma.idea.findUnique({ where: { id: ideaId } });
-    if (!idea) return NextResponse.json({ error: "Not found" }, { status: 404 });
+    const auth = await authorizeValidationRequest(request, 'revenue-simulator');
+    if (!auth.ok) return auth.response;
+    const { idea } = auth.access;
 
     const prompt = `You are a SaaS revenue modeling expert. Generate realistic baseline assumptions for a financial simulation of this business idea.
 
@@ -47,7 +49,8 @@ Return ONLY valid JSON in this exact format:
 
 Make the baseline numbers realistic for this specific idea and target audience. Pick numbers that would lead to a viable but not unrealistic business. Respond with ONLY valid JSON.`;
 
-    return handleValidationRequest(request, {
+    return handleValidationRequest({
+      access: auth.access,
       fieldName: 'revenueSimData',
       prompt,
       maxTokens: 1500,
