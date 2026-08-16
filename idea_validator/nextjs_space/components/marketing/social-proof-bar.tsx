@@ -1,4 +1,4 @@
-import { SOCIAL_PROOF_ITEMS } from "@/lib/social-proof";
+import { PRODUCT_HIGHLIGHT_ITEMS, SHOW_SOCIAL_PROOF, SOCIAL_PROOF_ITEMS } from "@/lib/social-proof";
 import { cn } from "@/lib/utils";
 
 type SocialProofBarProps = {
@@ -6,6 +6,8 @@ type SocialProofBarProps = {
 };
 
 export function SocialProofBar({ className }: SocialProofBarProps) {
+  const items = SHOW_SOCIAL_PROOF ? SOCIAL_PROOF_ITEMS : PRODUCT_HIGHLIGHT_ITEMS;
+
   return (
     <ul
       aria-label="Platform highlights"
@@ -14,7 +16,7 @@ export function SocialProofBar({ className }: SocialProofBarProps) {
         className
       )}
     >
-      {SOCIAL_PROOF_ITEMS.map((item) => (
+      {items.map((item) => (
         <li
           key={item.id}
           className="px-4 py-2 first:pt-0 last:pb-0 sm:py-0 sm:first:pl-0 sm:last:pr-0"

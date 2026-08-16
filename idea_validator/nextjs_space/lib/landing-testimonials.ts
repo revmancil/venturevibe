@@ -6,7 +6,13 @@ export type LandingTestimonial = {
   flag: string;
 };
 
-/** Placeholder testimonials — replace with real customer quotes when available. */
+/**
+ * Placeholder testimonials. They are NOT real customers, so the section only renders
+ * when NEXT_PUBLIC_SHOW_TESTIMONIALS=true — flip it on once these are replaced with
+ * quotes you have permission to publish.
+ */
+export const SHOW_TESTIMONIALS = process.env.NEXT_PUBLIC_SHOW_TESTIMONIALS === "true";
+
 export const LANDING_TESTIMONIALS: LandingTestimonial[] = [
   {
     id: "time-saved",

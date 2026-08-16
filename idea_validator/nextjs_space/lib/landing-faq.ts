@@ -1,3 +1,5 @@
+import { AI_TOOL_COUNT } from "./marketing";
+
 export type LandingFaqItem = {
   id: string;
   question: string;
@@ -9,13 +11,13 @@ export const LANDING_FAQ_ITEMS: LandingFaqItem[] = [
     id: "ai-data-accuracy",
     question: "Is the AI data accurate or just made up?",
     answer:
-      "VentureVibe pulls live market signals from real-time sources including Google Trends, Crunchbase funding data, and web search. AI analysis layers on top of that data — we show you the sources so you can verify the inputs yourself.",
+      `Every output is an AI-generated estimate, not a live data feed. VentureVibe runs your idea through ${AI_TOOL_COUNT} structured analyses so the reasoning is consistent and comparable, but market sizes, competitor lists, and financials are starting points for your own research — treat them as a first draft, not verified figures.`,
   },
   {
     id: "vs-chatgpt",
     question: "How is this different from just asking ChatGPT?",
     answer:
-      "ChatGPT gives you a generic answer with no structure, no real-time data, and no shareable output. VentureVibe runs 22 structured checks, ties outputs to live market data, and produces a PDF report you can hand to an investor or co-founder.",
+      `ChatGPT gives you a one-off answer with no structure and nothing to keep. VentureVibe runs ${AI_TOOL_COUNT} structured analyses against the same idea, saves them in one report you can revisit and refresh, and exports a PDF you can hand to an investor or co-founder.`,
   },
   {
     id: "idea-types",

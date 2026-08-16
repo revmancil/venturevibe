@@ -1,15 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
-import { handleValidationRequest, ideaContext } from "@/lib/validation-helper";
-import { prisma } from "@/lib/prisma";
+import {
+  authorizeValidationRequest,
+  handleValidationRequest,
+  ideaContext,
+} from "@/lib/validation-helper";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(request: NextRequest) {
   try {
-    const ideaId = request.nextUrl.searchParams.get("ideaId");
-    if (!ideaId) return NextResponse.json({ error: "Missing ideaId" }, { status: 400 });
-    const idea = await prisma.idea.findUnique({ where: { id: ideaId } });
-    if (!idea) return NextResponse.json({ error: "Not found" }, { status: 404 });
+    const auth = await authorizeValidationRequest(request, 'idea-refinement');
+    if (!auth.ok) return auth.response;
+    const { idea } = auth.access;
 
     const prompt = `You are a startup mentor and idea refinement expert. Based on the following business idea, suggest 3-5 concrete ways to improve, refine, or pivot the idea to increase its chances of success. Focus on addressing weaknesses and untapped opportunities.
 
@@ -33,7 +35,8 @@ Provide your suggestions in this exact JSON format:
 
 Respond with ONLY valid JSON, no additional text.`;
 
-    return handleValidationRequest(request, {
+    return handleValidationRequest({
+      access: auth.access,
       fieldName: 'refinementData',
       prompt,
       maxTokens: 3000,

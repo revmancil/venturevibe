@@ -1,35 +1,97 @@
 import { NextRequest, NextResponse } from "next/server";
+import type { Idea, ValidationReport } from "@prisma/client";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { getLlmApiKey, getLlmChatCompletionsUrl, getLlmModel } from "@/lib/llm-config";
 import { isCoreValidationField, refreshIdeaValidationStatus } from "@/lib/idea-validation-status";
+import type { PlanKey } from "@/lib/plans";
+import { getUserSubscription } from "@/lib/subscription";
+import { getUpgradeBadgeLabel, userHasToolAccess, type ToolSlug } from "@/lib/tool-access";
+
+export type ValidationAccess = {
+  userId: string;
+  plan: PlanKey;
+  idea: Idea & { validationReport?: ValidationReport | null };
+};
+
+export type AuthorizeValidationResult =
+  | { ok: true; access: ValidationAccess }
+  | { ok: false; response: NextResponse };
+
+/**
+ * Resolves the caller, the idea they own, and their plan entitlement for a tool.
+ * Every validation route must pass through this before doing any work.
+ */
+export async function authorizeValidationRequest(
+  request: NextRequest,
+  toolSlug: ToolSlug,
+  options: { includeReport?: boolean } = {}
+): Promise<AuthorizeValidationResult> {
+  const session = await getServerSession(authOptions);
+  if (!session?.user?.id) {
+    return { ok: false, response: NextResponse.json({ error: "Unauthorized" }, { status: 401 }) };
+  }
+
+  const ideaId = request.nextUrl.searchParams.get("ideaId");
+  if (!ideaId) {
+    return { ok: false, response: NextResponse.json({ error: "Missing ideaId" }, { status: 400 }) };
+  }
+
+  const idea = options.includeReport
+    ? await prisma.idea.findFirst({
+        where: { id: ideaId, userId: session.user.id },
+        include: { validationReport: true },
+      })
+    : await prisma.idea.findFirst({ where: { id: ideaId, userId: session.user.id } });
+  if (!idea) {
+    return {
+      ok: false,
+      response: NextResponse.json({ error: "Idea not found or unauthorized" }, { status: 404 }),
+    };
+  }
+
+  const subscription = await getUserSubscription(session.user.id);
+  const plan = subscription.plan as PlanKey;
+  const denied = toolEntitlementError(plan, toolSlug);
+  if (denied) {
+    return { ok: false, response: denied };
+  }
+
+  return { ok: true, access: { userId: session.user.id, plan, idea } };
+}
+
+function toolEntitlementError(plan: PlanKey, toolSlug: ToolSlug): NextResponse | null {
+  if (userHasToolAccess(plan, toolSlug)) return null;
+  return NextResponse.json(
+    {
+      error: "Upgrade required",
+      hint: getUpgradeBadgeLabel(toolSlug) ?? "Upgrade your plan to use this tool.",
+      tool: toolSlug,
+    },
+    { status: 402 }
+  );
+}
+
+/** For routes that do their own auth/ownership checks. Returns null when allowed. */
+export async function requireToolEntitlement(
+  userId: string,
+  toolSlug: ToolSlug
+): Promise<NextResponse | null> {
+  const subscription = await getUserSubscription(userId);
+  return toolEntitlementError(subscription.plan as PlanKey, toolSlug);
+}
 
 export interface ValidationHandlerOptions {
+  access: ValidationAccess;
   fieldName: string;
   prompt: string;
   maxTokens?: number;
   afterSave?: (ideaId: string, parsed: any) => Promise<void>;
 }
 
-export async function handleValidationRequest(
-  request: NextRequest,
-  options: ValidationHandlerOptions
-) {
-  const session = await getServerSession(authOptions);
-  if (!session?.user?.id) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
-
-  const ideaId = request.nextUrl.searchParams.get("ideaId");
-  if (!ideaId) {
-    return NextResponse.json({ error: "Missing ideaId" }, { status: 400 });
-  }
-
-  const idea = await prisma.idea.findUnique({ where: { id: ideaId } });
-  if (!idea || idea.userId !== session.user.id) {
-    return NextResponse.json({ error: "Idea not found or unauthorized" }, { status: 404 });
-  }
+export async function handleValidationRequest(options: ValidationHandlerOptions) {
+  const ideaId = options.access.idea.id;
 
   const apiKey = getLlmApiKey();
   if (!apiKey) {

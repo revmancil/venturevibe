@@ -11,7 +11,6 @@ import { VentureVibeLogo } from '@/components/brand/venturevibe-logo';
 import { toast } from 'sonner';
 import { PLANS, type PlanKey } from '@/lib/plans';
 import { AI_TOOL_COUNT_LABEL } from '@/lib/marketing';
-import { FREE_TRIAL_TOOLS, signupTrialUrl } from '@/lib/pricing-trials';
 import { PlanToolSections } from '@/components/pricing/plan-tool-sections';
 import { FREE_TIER_PRO_UPSELL } from '@/lib/free-tier-copy';
 
@@ -106,7 +105,7 @@ export default function PricingPage() {
             Choose your validation power
           </h1>
           <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
-            Start free and scale as you grow. All plans include {AI_TOOL_COUNT_LABEL.toLowerCase()} for validation, investor prep, and pitching.
+            Start free and scale as you grow. {AI_TOOL_COUNT_LABEL} across validation, investor prep, and pitching — each plan unlocks more of them.
           </p>
         </div>
 
@@ -162,7 +161,7 @@ export default function PricingPage() {
                   )}
                   <p className="mt-3 text-sm font-medium text-foreground">{plan.features[0]}</p>
                   <p className="mt-1 text-xs text-muted-foreground">
-                    One validation = one idea, full tool suite, saved permanently.
+                    One validation = one idea, saved permanently, with every tool your plan includes.
                   </p>
                 </div>
 
@@ -176,21 +175,6 @@ export default function PricingPage() {
                       </li>
                     </ul>
                   )}
-                  {key === 'free' &&
-                    FREE_TRIAL_TOOLS.map((tool) => (
-                      <div key={tool.id} className="text-sm">
-                        <div className="flex items-start gap-2">
-                          <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" />
-                          <span>{tool.label}</span>
-                        </div>
-                        <Link
-                          href={signupTrialUrl(tool.id)}
-                          className="ml-6 mt-0.5 inline-block text-xs font-medium text-primary hover:underline"
-                        >
-                          Try once free →
-                        </Link>
-                      </div>
-                    ))}
                 </div>
 
                 {key === 'free' ? (

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { requireToolEntitlement } from "@/lib/validation-helper";
 import { isPdfExportEnabled } from "@/lib/pdf-export";
 import { getAbacusDeploymentToken } from "@/lib/llm-config";
 
@@ -63,6 +64,9 @@ export async function POST(request: NextRequest) {
     if (!session?.user?.id) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
+
+    const denied = await requireToolEntitlement(session.user.id, "pitch-deck");
+    if (denied) return denied;
 
     if (!isPdfExportEnabled()) {
       return NextResponse.json(

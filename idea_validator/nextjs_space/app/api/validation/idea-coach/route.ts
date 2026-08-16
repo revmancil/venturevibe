@@ -3,6 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { getLlmApiKey, getLlmChatCompletionsUrl, getLlmModel } from "@/lib/llm-config";
+import { requireToolEntitlement } from "@/lib/validation-helper";
 
 export const dynamic = "force-dynamic";
 
@@ -18,11 +19,14 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Missing ideaId or messages" }, { status: 400 });
     }
 
-    const idea = await prisma.idea.findUnique({
-      where: { id: ideaId },
+    const denied = await requireToolEntitlement(session.user.id, "ai-idea-coach");
+    if (denied) return denied;
+
+    const idea = await prisma.idea.findFirst({
+      where: { id: ideaId, userId: session.user.id },
       include: { validationReport: true },
     });
-    if (!idea || idea.userId !== session.user.id) {
+    if (!idea) {
       return NextResponse.json({ error: "Not found" }, { status: 404 });
     }
 

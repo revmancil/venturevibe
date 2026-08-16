@@ -41,6 +41,7 @@ import {
   getUpgradeBadgeLabel,
   userHasToolAccess,
   type ToolSlug,
+  type ValidationEndpoint,
 } from '@/lib/tool-access';
 
 interface Idea {
@@ -66,7 +67,7 @@ type AnalysisCard = {
   icon: React.ReactNode;
   iconBg: string;
   btnColor: string;
-  endpoint: string;
+  endpoint: ValidationEndpoint;
   toolSlug: ToolSlug;
   successMsg: string;
   hasData: boolean;
@@ -78,15 +79,19 @@ type AnalysisCard = {
 function withToolSlug(card: Omit<AnalysisCard, 'toolSlug'>): AnalysisCard {
   return {
     ...card,
-    toolSlug: ENDPOINT_TOOL_SLUG[card.endpoint] as ToolSlug,
+    toolSlug: ENDPOINT_TOOL_SLUG[card.endpoint],
   };
 }
 
 interface ValidationReportClientProps {
   idea: Idea;
+  plan: PlanKey;
 }
 
-export default function ValidationReportClient({ idea: initialIdea }: ValidationReportClientProps) {
+export default function ValidationReportClient({
+  idea: initialIdea,
+  plan,
+}: ValidationReportClientProps) {
   const router = useRouter();
   const [idea, setIdea] = useState(initialIdea);
   const [loadingAnalysis, setLoadingAnalysis] = useState<AnalysisType | null>(null);
@@ -95,16 +100,6 @@ export default function ValidationReportClient({ idea: initialIdea }: Validation
   const [llmConfigured, setLlmConfigured] = useState<boolean | null>(null);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [isDownloadingReport, setIsDownloadingReport] = useState(false);
-  const [userPlan, setUserPlan] = useState<PlanKey | null>(null);
-
-  useEffect(() => {
-    fetch('/api/subscription')
-      .then((res) => res.json())
-      .then((data) => {
-        if (data.plan) setUserPlan(data.plan as PlanKey);
-      })
-      .catch(() => {});
-  }, []);
 
   useEffect(() => {
     fetch('/api/llm/health')
@@ -171,8 +166,7 @@ export default function ValidationReportClient({ idea: initialIdea }: Validation
     }
   };
 
-  const isToolLocked = (toolSlug: ToolSlug) =>
-    userPlan !== null && !userHasToolAccess(userPlan, toolSlug);
+  const isToolLocked = (toolSlug: ToolSlug) => !userHasToolAccess(plan, toolSlug);
 
   const runAnalysis = async (
     type: AnalysisType,
@@ -243,7 +237,7 @@ export default function ValidationReportClient({ idea: initialIdea }: Validation
   const report = idea.validationReport;
 
   // Analysis cards config
-  const coreAnalyses = [
+  const coreAnalyses = ([
     {
       type: 'survey' as AnalysisType,
       label: 'Micro-Surveys',
@@ -286,9 +280,9 @@ export default function ValidationReportClient({ idea: initialIdea }: Validation
       regenLabel: 'Re-estimate',
       loadingLabel: 'Estimating...',
     },
-  ].map(withToolSlug);
+  ] satisfies Omit<AnalysisCard, 'toolSlug'>[]).map(withToolSlug);
 
-  const deepAnalyses = [
+  const deepAnalyses = ([
     {
       type: 'score' as AnalysisType,
       label: 'Validation Score',
@@ -445,8 +439,8 @@ export default function ValidationReportClient({ idea: initialIdea }: Validation
     },
     {
       type: 'market-signals' as AnalysisType,
-      label: 'Live Market Signals',
-      desc: 'Real-time trends, search interest, funding, and recent moves',
+      label: 'Market Signals Snapshot',
+      desc: 'AI read on trends, search interest, funding, and recent moves',
       icon: <Radio className="w-5 h-5 text-rose-600" />,
       iconBg: 'bg-rose-100',
       btnColor: 'bg-rose-500 hover:bg-rose-600',
@@ -471,9 +465,9 @@ export default function ValidationReportClient({ idea: initialIdea }: Validation
       regenLabel: 'Regenerate',
       loadingLabel: 'Creating...',
     },
-  ].map(withToolSlug);
+  ] satisfies Omit<AnalysisCard, 'toolSlug'>[]).map(withToolSlug);
 
-  const investorPrepAnalyses = [
+  const investorPrepAnalyses = ([
     {
       type: 'financial-projections' as AnalysisType,
       label: 'Financial Projections',
@@ -530,7 +524,7 @@ export default function ValidationReportClient({ idea: initialIdea }: Validation
       regenLabel: 'Rebuild',
       loadingLabel: 'Mapping...',
     },
-  ].map(withToolSlug);
+  ] satisfies Omit<AnalysisCard, 'toolSlug'>[]).map(withToolSlug);
 
   const renderAnalysisButton = (a: AnalysisCard, locked: boolean, size?: 'sm' | 'default') => {
     if (locked) {
@@ -728,7 +722,6 @@ export default function ValidationReportClient({ idea: initialIdea }: Validation
             {report.validationScoreData && (
               <ValidationScore
                 data={report.validationScoreData}
-                ideaId={idea.id}
                 ideaTitle={idea.title}
               />
             )}

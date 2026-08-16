@@ -46,7 +46,7 @@ export const pitchFeatures: LandingFeature[] = [
   { slug: "idea-coach", color: "emerald", title: "AI Idea Coach", desc: "Chat with an AI mentor that knows your idea inside-out" },
   { slug: "pdf-report", color: "blue", title: "Full PDF Report", desc: "Download a comprehensive PDF of all your validation data" },
   { slug: "revenue-simulator", color: "emerald", title: "Revenue Simulator", desc: "24-month projections with sliders, preset scenario compare, and save up to 3 custom scenarios" },
-  { slug: "market-signals", color: "rose", title: "Live Market Signals", desc: "Real-time trends, search interest, funding activity with history timeline" },
+  { slug: "market-signals", color: "rose", title: "Market Signals Snapshot", desc: "AI read on trends, search interest, and funding activity, with a history timeline" },
 ];
 
 export const LANDING_FEATURE_SECTIONS: LandingFeatureSection[] = [

@@ -1,15 +1,18 @@
 import { NextRequest, NextResponse } from "next/server";
-import { handleValidationRequest, ideaContext } from "@/lib/validation-helper";
+import {
+  authorizeValidationRequest,
+  handleValidationRequest,
+  ideaContext,
+} from "@/lib/validation-helper";
 import { prisma } from "@/lib/prisma";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(request: NextRequest) {
   try {
-    const ideaId = request.nextUrl.searchParams.get("ideaId");
-    if (!ideaId) return NextResponse.json({ error: "Missing ideaId" }, { status: 400 });
-    const idea = await prisma.idea.findUnique({ where: { id: ideaId } });
-    if (!idea) return NextResponse.json({ error: "Not found" }, { status: 404 });
+    const auth = await authorizeValidationRequest(request, 'market-signals');
+    if (!auth.ok) return auth.response;
+    const { idea } = auth.access;
 
     const today = new Date().toISOString().split('T')[0];
 
@@ -62,7 +65,8 @@ Return ONLY valid JSON in this exact format:
 
 Be specific and concrete. Tie every observation back to this exact idea. Respond with ONLY valid JSON.`;
 
-    return handleValidationRequest(request, {
+    return handleValidationRequest({
+      access: auth.access,
       fieldName: 'marketSignalsData',
       prompt,
       maxTokens: 2500,

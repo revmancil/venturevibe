@@ -2,9 +2,9 @@ export const PLANS = {
   free: {
     name: 'Free',
     price: 0,
-    validationsPerMonth: 1, // 1 free validation, not recurring
+    validationsPerMonth: 1,
     features: [
-      '1 free validation — no credit card required.',
+      '1 free validation per month — no credit card required.',
       'Micro-survey generation',
       'Basic competitor analysis',
       'Basic market sizing',
@@ -46,7 +46,7 @@ export const PLANS = {
       'Funding readiness score',
       'Competitive positioning map (2×2)',
       'Revenue simulator & scenario compare',
-      'Live market signals',
+      'Market signals snapshot',
       'Idea refinement suggestions',
       'Elevator pitch generator',
       'Investor pitch deck with PDF export',
